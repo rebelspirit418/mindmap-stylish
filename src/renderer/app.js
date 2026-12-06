@@ -55,6 +55,7 @@
     map: '<circle cx="12" cy="12" r="3"/><circle cx="4" cy="6" r="2"/><circle cx="20" cy="6" r="2"/><circle cx="20" cy="19" r="2"/><path d="m6 7 3.5 3M18 7l-3.5 3M18 17.5l-3.5-3.5"/>',
     swap: '<path d="M7 7h13l-4-4M17 17H4l4 4"/>',
     front: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/>',
+    desktop: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
     folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     bold: '<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/>',
     italic: '<path d="M10 5h8M6 19h8M14 5l-4 14"/>',
@@ -1176,7 +1177,8 @@
       </div>
       <div class="sec"><div class="sec-t">Приватность</div>
         <p class="note">Схемы хранятся только на этом компьютере и никуда не отправляются — сеть в приложении полностью отключена.<br><code>${esc(S.info.dataDir)}</code></p>
-        <button class="btn" style="width:100%" data-act="open-data">${icon('folder')}Открыть папку с данными</button>
+        <button class="btn" style="width:100%;margin-bottom:8px" data-act="open-data">${icon('folder')}Открыть папку с данными</button>
+        <button class="btn" style="width:100%" data-act="desktop-shortcut">${icon('desktop')}Создать ярлык на рабочем столе</button>
       </div>`;
   }
 
@@ -1624,6 +1626,7 @@
       case 'toggle-sidebar': $('#app').classList.toggle('no-sidebar'); setTimeout(drawMinimapSoon, 260); break;
       case 'new-map': createMap(); break;
       case 'open-data': api.openDataFolder(); break;
+      case 'desktop-shortcut': makeShortcut(); break;
       case 'zoom-in': zoomCenter(1.2); break;
       case 'zoom-out': zoomCenter(1 / 1.2); break;
       case 'zoom-reset': { const r = stageRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1 / S.map.viewport.z); break; }
@@ -1646,6 +1649,24 @@
 
   window.addEventListener('resize', drawMinimapSoon);
 
+  async function makeShortcut() {
+    try {
+      const r = await api.createShortcut();
+      if (r.ok) toast('Ярлык «MindMap Stylish» создан на рабочем столе');
+      else toast('Не получилось создать ярлык: ' + (r.error || ''), { error: true });
+    } catch (err) { toast('Не получилось создать ярлык: ' + err.message, { error: true }); }
+  }
+  async function offerShortcut() {
+    try {
+      const st = await api.shortcutStatus();
+      if (!st.supported || st.exists || st.asked) return;
+      toast('Создать ярлык программы на рабочем столе?', { ms: 9000, action: [
+        { label: 'Создать', fn: makeShortcut },
+        { label: 'Не надо', fn: () => api.dismissShortcut() }
+      ] });
+    } catch (_) { /* ignore */ }
+  }
+
   // ---------------------------------------------------------------- init
   async function init() {
     hydrateIcons();
@@ -1654,6 +1675,7 @@
     if (!S.maps.length) await createMap(null, true);
     else await openMap(S.maps[0].id);
     if (S.map && S.map.nodes.length) fitView();
+    setTimeout(offerShortcut, 1200);
   }
   init().catch((err) => toast('Ошибка запуска: ' + err.message, { error: true }));
 

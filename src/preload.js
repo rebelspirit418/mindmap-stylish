@@ -15,5 +15,8 @@ contextBridge.exposeInMainWorld('mindmap', {
   saveText: (opts) => ipcRenderer.invoke('export:text', opts),
   exportPDF: (opts) => ipcRenderer.invoke('export:pdf', opts),
   exportPNG: (opts) => ipcRenderer.invoke('export:png', opts),
-  importJSON: () => ipcRenderer.invoke('import:json')
+  importJSON: () => ipcRenderer.invoke('import:json'),
+  shortcutStatus: () => ipcRenderer.invoke('shortcut:status'),
+  createShortcut: () => ipcRenderer.invoke('shortcut:create'),
+  dismissShortcut: () => ipcRenderer.invoke('shortcut:dismiss')
 });

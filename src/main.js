@@ -4,7 +4,7 @@
  * Все схемы хранятся ТОЛЬКО локально: %APPDATA%\MindMap Stylish\maps\*.json
  * Приложение не делает никаких сетевых запросов (сеть заблокирована полностью).
  */
-const { app, BrowserWindow, ipcMain, dialog, shell, session, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, session, Menu, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const fsp = fs.promises;
@@ -46,7 +46,51 @@ function writeAtomicSync(file, text) {
 }
 
 function readWindowState() {
-  try { return JSON.parse(fs.readFileSync(windowStateFile(), 'utf8')); } catch (_) { return {}; }
+  let st = {};
+  try { st = JSON.parse(fs.readFileSync(windowStateFile(), 'utf8')) || {}; } catch (_) { return {}; }
+  // Окно должно быть видно хотя бы на одном мониторе, иначе открываем по центру основного.
+  const ok = Number.isFinite(st.x) && Number.isFinite(st.y) && st.width >= 600 && st.height >= 400 &&
+    screen.getAllDisplays().some(({ workArea: a }) =>
+      st.x + 120 > a.x && st.x + 120 < a.x + a.width && st.y + 20 > a.y && st.y + 20 < a.y + a.height);
+  if (!ok) return { maximized: !!st.maximized };
+  return st;
+}
+
+// ярлык на рабочем столе (Windows)
+const launchTarget = () => process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
+const desktopShortcutPath = () => path.join(app.getPath('desktop'), 'MindMap Stylish.lnk');
+function hasDesktopShortcut() {
+  try { return fs.existsSync(desktopShortcutPath()); } catch (_) { return false; }
+}
+function createDesktopShortcut() {
+  if (!IS_WIN) return { ok: false, error: 'Ярлыки поддерживаются только в Windows' };
+  const target = launchTarget();
+  const ok = shell.writeShortcutLink(desktopShortcutPath(), fs.existsSync(desktopShortcutPath()) ? 'replace' : 'create', {
+    target,
+    cwd: path.dirname(target),
+    description: 'MindMap Stylish — mind map',
+    icon: target,
+    iconIndex: 0,
+    appUserModelId: 'com.rebelspirit418.mindmapstylish'
+  });
+  return ok ? { ok: true, path: desktopShortcutPath() } : { ok: false, error: 'Windows не дал создать ярлык' };
+}
+const prefsFile = () => path.join(app.getPath('userData'), 'prefs.json');
+function readPrefs() { try { return JSON.parse(fs.readFileSync(prefsFile(), 'utf8')) || {}; } catch (_) { return {}; } }
+function writePrefs(p) { try { fs.writeFileSync(prefsFile(), JSON.stringify(p)); } catch (_) { /* ignore */ } }
+
+function bringToFront(win) {
+  if (!win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
+  if (!win.isVisible()) win.show();
+  // если окно оказалось за пределами экранов — возвращаем в центр
+  const b = win.getBounds();
+  const visible = screen.getAllDisplays().some(({ workArea: a }) =>
+    b.x + 120 > a.x && b.x + 120 < a.x + a.width && b.y + 20 > a.y && b.y + 20 < a.y + a.height);
+  if (!visible) win.center();
+  win.setAlwaysOnTop(true);
+  win.focus();
+  win.setAlwaysOnTop(false);
 }
 
 function saveWindowState(win) {
@@ -79,8 +123,12 @@ function createWindow() {
       devTools: !app.isPackaged
     }
   });
-  if (st.maximized) mainWin.maximize();
-  mainWin.once('ready-to-show', () => mainWin.show());
+  if (!Number.isFinite(st.x)) mainWin.center();
+  mainWin.once('ready-to-show', () => {
+    if (st.maximized) mainWin.maximize();
+    mainWin.show();
+    bringToFront(mainWin);
+  });
   mainWin.on('close', () => saveWindowState(mainWin));
   mainWin.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 
@@ -124,6 +172,18 @@ function registerIpc() {
     dataDir: dataDir(),
     platform: process.platform
   }));
+
+  ipcMain.handle('shortcut:status', () => {
+    const prefs = readPrefs();
+    return { supported: IS_WIN, exists: hasDesktopShortcut(), asked: !!prefs.shortcutAsked };
+  });
+  ipcMain.handle('shortcut:create', () => {
+    const prefs = readPrefs(); prefs.shortcutAsked = true; writePrefs(prefs);
+    try { return createDesktopShortcut(); } catch (e) { return { ok: false, error: e.message }; }
+  });
+  ipcMain.handle('shortcut:dismiss', () => {
+    const prefs = readPrefs(); prefs.shortcutAsked = true; writePrefs(prefs); return true;
+  });
 
   ipcMain.handle('app:openDataFolder', async () => {
     await ensureDirs();
@@ -297,10 +357,8 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', () => {
-    if (mainWin) {
-      if (mainWin.isMinimized()) mainWin.restore();
-      mainWin.focus();
-    }
+    if (mainWin && !mainWin.isDestroyed()) bringToFront(mainWin);
+    else createWindow();
   });
 
   app.whenReady().then(async () => {
