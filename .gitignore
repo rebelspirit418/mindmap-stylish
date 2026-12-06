@@ -1,0 +1,29 @@
+# зависимости и сборка
+node_modules/
+dist/
+out/
+*.log
+npm-debug.log*
+
+# ЛИЧНЫЕ ДАННЫЕ — никогда не коммитить
+# (приложение хранит схемы в %APPDATA%\MindMap Stylish\, а не в папке проекта,
+#  но на всякий случай блокируем любые выгрузки и копии схем)
+*.mindmap
+*.mindmap.json
+maps/
+data/
+exports/
+backup/
+*.pdf
+*.txt
+!LICENSE.txt
+*.bak
+*.tmp
+
+# системное
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+.env

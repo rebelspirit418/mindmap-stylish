@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>MindMap Stylish</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand">
+      <img class="logo" src="../assets/logo.svg" alt="" draggable="false">
+      <span class="brand-name">MindMap <b>Stylish</b></span>
+    </div>
+    <button class="icon-btn" data-act="toggle-sidebar" data-icon="sidebar" title="Список схем"></button>
+    <input id="map-name" spellcheck="false" maxlength="120" title="Название схемы">
+    <div class="tb">
+      <button class="tb-btn primary" data-act="add-node" title="Новое окошко (Ctrl+N или двойной клик по полю)"><span data-icon="plus"></span>Окошко</button>
+      <button class="tb-btn" data-act="add-child" title="Дочернее окошко со связью (Tab)"><span data-icon="branch"></span>Ветка</button>
+      <span class="sep"></span>
+      <button class="icon-btn" data-act="undo" data-icon="undo" title="Отменить (Ctrl+Z)"></button>
+      <button class="icon-btn" data-act="redo" data-icon="redo" title="Повторить (Ctrl+Y)"></button>
+      <span class="sep"></span>
+      <button class="icon-btn" data-act="layout" data-icon="tree" title="Выстроить деревом"></button>
+      <button class="icon-btn" data-act="fit" data-icon="fit" title="Показать всё (Ctrl+0)"></button>
+      <button class="icon-btn" data-act="search" data-icon="search" title="Поиск (Ctrl+F)"></button>
+      <span class="sep"></span>
+      <button class="tb-btn" data-act="stats" title="Статистика"><span data-icon="chart"></span>Статистика</button>
+      <button class="tb-btn" data-act="export-menu" title="Экспорт и импорт"><span data-icon="download"></span>Экспорт</button>
+      <button class="icon-btn" data-act="help" data-icon="help" title="Горячие клавиши"></button>
+    </div>
+    <div id="save-status" class="ok">Сохранено</div>
+  </header>
+
+  <div id="body">
+    <aside id="sidebar">
+      <div class="side-head">
+        <span>Мои схемы</span>
+        <button class="icon-btn sm" data-act="new-map" data-icon="plus" title="Новая схема"></button>
+      </div>
+      <div class="side-search"><span data-icon="search"></span><input id="map-filter" placeholder="Поиск схем…" spellcheck="false"></div>
+      <div id="map-list"></div>
+      <div class="side-foot">
+        <button class="link-btn" data-act="open-data"><span data-icon="lock"></span>Данные хранятся только на этом ПК</button>
+      </div>
+    </aside>
+
+    <main id="stage" tabindex="-1">
+      <div id="world">
+        <svg id="edges" width="1" height="1"></svg>
+        <div id="nodes"></div>
+      </div>
+      <div id="sel-rect"></div>
+      <div id="empty-hint">
+        <div class="eh-icon"><i></i><i></i><i></i></div>
+        <h2>Пустое поле для мыслей</h2>
+        <p>Двойной клик в любом месте — новое окошко.<br>Тяни за кружок на краю окошка, чтобы соединить мысли.</p>
+      </div>
+      <div id="searchbar" hidden>
+        <span data-icon="search"></span>
+        <input id="search-input" placeholder="Найти в схеме…" spellcheck="false">
+        <span id="search-count"></span>
+        <button class="icon-btn sm" data-act="search-close" data-icon="close" title="Закрыть (Esc)"></button>
+      </div>
+      <div id="zoom-ctl">
+        <button class="icon-btn sm" data-act="zoom-out" data-icon="minus" title="Отдалить"></button>
+        <button id="zoom-label" data-act="zoom-reset" title="100%">100%</button>
+        <button class="icon-btn sm" data-act="zoom-in" data-icon="plus" title="Приблизить"></button>
+      </div>
+      <canvas id="minimap" width="200" height="130" title="Мини-карта"></canvas>
+    </main>
+
+    <aside id="inspector"></aside>
+  </div>
+
+  <footer id="statusbar">
+    <span id="sb-left"></span>
+    <span id="sb-right">Колесо — масштаб · Перетаскивание поля — перемещение · Shift+рамка — выделение · Tab — ветка</span>
+  </footer>
+</div>
+<div id="overlay"></div>
+<div id="toasts"></div>
+<script src="app.js"></script>
+</body>
+</html>

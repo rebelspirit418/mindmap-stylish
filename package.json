@@ -1,0 +1,51 @@
+{
+  "name": "mindmap-stylish",
+  "productName": "MindMap Stylish",
+  "version": "1.0.0",
+  "description": "Стильный тёмный редактор mind map: окошки-мысли, связи, любые цвета и шрифты, статистика, экспорт в PDF / TXT / PNG. Все данные хранятся только локально.",
+  "main": "src/main.js",
+  "author": "rebelspirit418",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.rebelspirit418.mindmapstylish",
+    "productName": "MindMap Stylish",
+    "copyright": "© rebelspirit418",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "MindMap Stylish",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "MindMap-Stylish-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "MindMap-Stylish-Portable-${version}.${ext}"
+    }
+  }
+}
