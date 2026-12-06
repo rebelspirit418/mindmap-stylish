@@ -35,9 +35,21 @@ jobs:
           path: dist/*.exe
           if-no-files-found: error
 
-      - name: Публикация релиза (только для тегов v*)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Версия из package.json
+        id: ver
+        shell: bash
+        run: echo "v=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Публикация релиза (Releases)
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.ver.outputs.v }}
+          name: MindMap Stylish ${{ steps.ver.outputs.v }}
+          target_commitish: ${{ github.sha }}
           files: dist/*.exe
-          generate_release_notes: true
+          make_latest: true
+          body: |
+            Скачай **MindMap-Stylish-Setup-${{ steps.ver.outputs.v }}.exe**: это установщик.
+            Или **Portable**-версию: она работает без установки.
+            Все схемы хранятся только на твоём компьютере (`%APPDATA%\MindMap Stylish\maps`).
